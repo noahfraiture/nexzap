@@ -34,7 +34,7 @@ func setupService(t *testing.T) *TestService {
 
 // runSingleTest performs a single RunTest execution and assertions for a given row.
 func (s *TestService) runSingleTest(t *testing.T, row generated.FindCorrectionSheetRow) {
-	output, status, err := s.exercise.RunTest(services.Correction{
+	output, status, err := s.exercise.RunTest(context.Background(), services.Correction{
 		DockerImage:    row.DockerImage,
 		Command:        row.Command,
 		SubmissionName: row.SubmissionName,
@@ -124,7 +124,7 @@ func (s *TestService) runFailureTest(t *testing.T, title string, page int32, cod
 		FilesContent:   row.FilesContent,
 	}
 	badPayload := strings.ReplaceAll(row.CorrectionContent, old, new)
-	output, status, err := s.exercise.RunTest(correction, badPayload)
+	output, status, err := s.exercise.RunTest(context.Background(), correction, badPayload)
 	if err != nil {
 		t.Errorf("RunTest failed: %v", err)
 	}

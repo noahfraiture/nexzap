@@ -2,7 +2,9 @@ package services
 
 import (
 	"context"
+	"fmt"
 	"nexzap/internal/services/container"
+	"os"
 	"strings"
 	"time"
 
@@ -13,23 +15,33 @@ import (
 
 // ExerciseService bounds parallel submissions sent to the dedicated grading engine.
 type ExerciseService struct {
-	cli   *client.Client
-	slots chan struct{}
+	cli           *client.Client
+	slots         chan struct{}
+	releaseImages map[string]string
 }
 
 func NewExerciseService() (*ExerciseService, error) {
+	// Unpackaged development builds use the local image names from the tutorials.
+	var images map[string]string
+	goImage, rustImage := os.Getenv("NEXZAP_GO_IMAGE"), os.Getenv("NEXZAP_RUST_IMAGE")
+	if goImage != "" || rustImage != "" {
+		if goImage == "" || rustImage == "" {
+			return nil, fmt.Errorf("both release grader images must be configured")
+		}
+		images = map[string]string{"gotest": goImage, "rusttest": rustImage}
+	}
 	cli, err := client.NewClientWithOpts(client.FromEnv, client.WithAPIVersionNegotiation())
 	if err != nil {
 		return nil, err
 	}
-	return &ExerciseService{cli: cli, slots: make(chan struct{}, 2)}, nil
+	return &ExerciseService{cli: cli, slots: make(chan struct{}, 2), releaseImages: images}, nil
 }
 
 type Correction = generated.FindSubmissionDataRow
 
 // RunTest executes the provided files in test mode for a given language.
-func (s *ExerciseService) RunTest(correction Correction, payload string) (string, container.RunResponse, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), 45*time.Second)
+func (s *ExerciseService) RunTest(parent context.Context, correction Correction, payload string) (string, container.RunResponse, error) {
+	ctx, cancel := context.WithTimeout(parent, 45*time.Second)
 	defer cancel()
 	select {
 	case s.slots <- struct{}{}:
@@ -38,6 +50,23 @@ func (s *ExerciseService) RunTest(correction Correction, payload string) (string
 		return "", container.RunResponse{}, ctx.Err()
 	}
 
+	image := correction.DockerImage
+	if s.releaseImages != nil {
+		var ok bool
+		image, ok = s.releaseImages[image]
+		if !ok {
+			return "", container.RunResponse{}, fmt.Errorf("unknown release grader %q", correction.DockerImage)
+		}
+		// A cold registry pull has its own deadline. The exercise still gets 45 seconds.
+		pullCtx, stop := context.WithTimeout(parent, 3*time.Minute)
+		err := container.EnsureImage(pullCtx, s.cli, image)
+		stop()
+		if err != nil {
+			return "", container.RunResponse{}, fmt.Errorf("prepare grading image: %w", err)
+		}
+	}
+	runCtx, stop := context.WithTimeout(parent, 45*time.Second)
+	defer stop()
 	files := []container.File{}
 	for i, name := range correction.FilesName {
 		if name != correction.SubmissionName {
@@ -52,7 +81,7 @@ func (s *ExerciseService) RunTest(correction Correction, payload string) (string
 		Content: payload,
 	})
 
-	return container.Run(ctx, s.cli, correction.DockerImage, strings.Fields(correction.Command), files)
+	return container.Run(runCtx, s.cli, image, strings.Fields(correction.Command), files)
 }
 
 // Cleanup closes the connection to the grading engine.

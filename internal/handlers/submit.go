@@ -1,8 +1,8 @@
 package handlers
 
 import (
-	"context"
 	"encoding/json"
+	"log"
 	"net/http"
 
 	"github.com/google/uuid"
@@ -45,15 +45,16 @@ func (app *App) SubmitHandler(w http.ResponseWriter, r *http.Request) {
 		}
 	}()
 
-	submissionData, err := app.Database.GetRepository().FindSubmissionData(context.Background(), sheetUUID)
+	submissionData, err := app.Database.GetRepository().FindSubmissionData(r.Context(), sheetUUID)
 	if err != nil {
 		response.Output = "Failed to retrieve submission data"
 		response.StatusCode = 520
 		return
 	}
 
-	output, status, err := app.ExerciseService.RunTest(submissionData, payload)
+	output, status, err := app.ExerciseService.RunTest(r.Context(), submissionData, payload)
 	if err != nil {
+		log.Printf("grade sheet %s: %v", sheetUUID, err)
 		response.Output = "Failed to run the code"
 		response.StatusCode = 520
 		return

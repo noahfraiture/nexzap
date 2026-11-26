@@ -14,6 +14,9 @@ COPY internal/db/migrations ./migrations
 COPY tutorials ./tutorials
 COPY static ./static
 ENV ENV=prod MIGRATIONS_PATH=file:///app/migrations TUTORIALS_PATH=/app/tutorials
+ARG NEXZAP_GO_IMAGE
+ARG NEXZAP_RUST_IMAGE
+ENV NEXZAP_GO_IMAGE=${NEXZAP_GO_IMAGE} NEXZAP_RUST_IMAGE=${NEXZAP_RUST_IMAGE}
 USER 1000:1000
 EXPOSE 8080
 ENTRYPOINT ["nexzap"]
