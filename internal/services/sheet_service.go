@@ -12,7 +12,6 @@ import (
 // SheetService handles operations related to tutorial sheets
 type SheetService struct {
 	db          *db.Database
-	markdown    *MarkdownParser
 	sanitizeReg *regexp.Regexp
 }
 
@@ -20,7 +19,6 @@ type SheetService struct {
 func NewSheetService(database *db.Database) *SheetService {
 	return &SheetService{
 		db:          database,
-		markdown:    NewMarkdownParser(),
 		sanitizeReg: regexp.MustCompile(`[^\x20-\x7E\n\t]`),
 	}
 }
@@ -40,8 +38,8 @@ func (s *SheetService) LastTutorialPage(page int) (*FindLastTutorialSheetModelSe
 	if err != nil {
 		return nil, err
 	}
-	tutorial.GuideContent = s.markdown.ParseMarkdown(tutorial.GuideContent)
-	tutorial.ExerciseContent = s.markdown.ParseMarkdown(tutorial.ExerciseContent)
+	tutorial.GuideContent = ParseMarkdown(tutorial.GuideContent)
+	tutorial.ExerciseContent = ParseMarkdown(tutorial.ExerciseContent)
 	return &tutorial, nil
 }
 
@@ -61,8 +59,8 @@ func (s *SheetService) SpecificTutorialPage(id string, page int) (
 			TutorialID: tutorialId,
 		},
 	)
-	tutorial.GuideContent = s.markdown.ParseMarkdown(tutorial.GuideContent)
-	tutorial.ExerciseContent = s.markdown.ParseMarkdown(tutorial.ExerciseContent)
+	tutorial.GuideContent = ParseMarkdown(tutorial.GuideContent)
+	tutorial.ExerciseContent = ParseMarkdown(tutorial.ExerciseContent)
 	return &tutorial, err
 }
 

@@ -34,12 +34,12 @@ func TestParseMarkdown(t *testing.T) {
 		{
 			name:     "code block",
 			input:    "```\nsome code\nhere\n```",
-			expected: "<pre class=\"code bg-base-200 cm-s-daisyui\">some code\nhere</pre>",
+			expected: "<pre class=\"codeSnippet text-base-content bg-base-200 cm-s-daisyui\">some code\nhere</pre>",
 		},
 		{
 			name:     "mixed content",
 			input:    "Paragraph before.\n```\ncode block\n```\nParagraph after.",
-			expected: "<p>Paragraph before.</p><pre class=\"code bg-base-200 cm-s-daisyui\">code block</pre><p>Paragraph after.</p>",
+			expected: "<p>Paragraph before.</p><pre class=\"codeSnippet text-base-content bg-base-200 cm-s-daisyui\">code block</pre><p>Paragraph after.</p>",
 		},
 		{
 			name:     "empty input",
@@ -113,8 +113,8 @@ func TestParseMarkdown(t *testing.T) {
 
 	for _, tt := range tests {
 		t.Run(tt.name, func(t *testing.T) {
-			parser := services.NewMarkdownParser()
-			output := parser.ParseMarkdown(tt.input)
+			t.Parallel()
+			output := services.ParseMarkdown(tt.input)
 			if output != tt.expected {
 				t.Errorf("expected %q, got %q", tt.expected, output)
 			}

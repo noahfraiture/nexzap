@@ -32,14 +32,12 @@ func main() {
 		log.Fatalf("Failed to initialize exercise service: %v", err)
 	}
 	sheetService := services.NewSheetService(database)
-	markdownService := services.NewMarkdownParser()
 	importService := services.NewImportService(database)
 	historyService := services.NewHistoryService(database)
 
 	app := handlers.NewApp(
 		database,
 		exerciseService,
-		markdownService,
 		sheetService,
 		importService,
 		historyService,

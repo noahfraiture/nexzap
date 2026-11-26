@@ -8,9 +8,8 @@ import (
 	"strings"
 )
 
-// MarkdownParser holds the state and configuration for parsing Markdown
-type MarkdownParser struct {
-	patterns       *InlinePatterns
+// Each document owns its output and intermediate lines.
+type markdownDocument struct {
 	output         strings.Builder
 	paragraphLines []string
 	codeLines      []string
@@ -18,10 +17,7 @@ type MarkdownParser struct {
 	language       string
 }
 
-// NewMarkdownParser creates a new MarkdownParser instance
-func NewMarkdownParser() *MarkdownParser {
-	return &MarkdownParser{}
-}
+var inlinePatterns = NewInlinePatterns()
 
 // InlinePatterns holds regular expressions for inline Markdown elements
 type InlinePatterns struct {
@@ -42,36 +38,36 @@ func NewInlinePatterns() *InlinePatterns {
 }
 
 // parseInline processes inline Markdown elements and applies Tailwind classes
-func (p *MarkdownParser) parseInline(text string) string {
+func (p *markdownDocument) parseInline(text string) string {
 	result := text
 
 	// Process code spans
-	result = p.patterns.code.ReplaceAllStringFunc(result, func(match string) string {
-		code := p.patterns.code.FindStringSubmatch(match)[1]
+	result = inlinePatterns.code.ReplaceAllStringFunc(result, func(match string) string {
+		code := inlinePatterns.code.FindStringSubmatch(match)[1]
 		var res strings.Builder
 		partials.Inline(code).Render(context.Background(), &res)
 		return res.String()
 	})
 
 	// Process bold text
-	result = p.patterns.bold.ReplaceAllStringFunc(result, func(match string) string {
-		bold := p.patterns.bold.FindStringSubmatch(match)[1]
+	result = inlinePatterns.bold.ReplaceAllStringFunc(result, func(match string) string {
+		bold := inlinePatterns.bold.FindStringSubmatch(match)[1]
 		var res strings.Builder
 		partials.Bold(bold).Render(context.Background(), &res)
 		return res.String()
 	})
 
 	// Process italic text
-	result = p.patterns.italic.ReplaceAllStringFunc(result, func(match string) string {
-		italic := p.patterns.italic.FindStringSubmatch(match)[1]
+	result = inlinePatterns.italic.ReplaceAllStringFunc(result, func(match string) string {
+		italic := inlinePatterns.italic.FindStringSubmatch(match)[1]
 		var res strings.Builder
 		partials.Italic(italic).Render(context.Background(), &res)
 		return res.String()
 	})
 
 	// Process links
-	result = p.patterns.link.ReplaceAllStringFunc(result, func(match string) string {
-		parts := p.patterns.link.FindStringSubmatch(match)
+	result = inlinePatterns.link.ReplaceAllStringFunc(result, func(match string) string {
+		parts := inlinePatterns.link.FindStringSubmatch(match)
 		var res strings.Builder
 		partials.Link(parts[1], parts[2]).Render(context.Background(), &res)
 		return res.String()
@@ -94,7 +90,7 @@ func buildParagraphText(lines []string) string {
 }
 
 // flushParagraph writes accumulated paragraph lines to output
-func (p *MarkdownParser) flushParagraph() {
+func (p *markdownDocument) flushParagraph() {
 	if len(p.paragraphLines) == 0 {
 		return
 	}
@@ -105,7 +101,7 @@ func (p *MarkdownParser) flushParagraph() {
 }
 
 // processHeading handles Markdown heading lines
-func (p *MarkdownParser) processHeading(line string) bool {
+func (p *markdownDocument) processHeading(line string) bool {
 	if !strings.HasPrefix(line, "#") {
 		return false
 	}
@@ -132,7 +128,7 @@ func (p *MarkdownParser) processHeading(line string) bool {
 }
 
 // processCodeBlock handles the start/end of code blocks
-func (p *MarkdownParser) processCodeBlock(line string) bool {
+func (p *markdownDocument) processCodeBlock(line string) bool {
 	if !strings.HasPrefix(line, "```") {
 		return false
 	}
@@ -154,9 +150,9 @@ func (p *MarkdownParser) processCodeBlock(line string) bool {
 }
 
 // ParseMarkdown converts Markdown text to HTML with Tailwind CSS classes
-func (p *MarkdownParser) ParseMarkdown(md string) string {
+func ParseMarkdown(md string) string {
+	var p markdownDocument
 	scanner := bufio.NewScanner(strings.NewReader(md))
-	p.patterns = NewInlinePatterns()
 
 	for scanner.Scan() {
 		line := scanner.Text()
@@ -185,8 +181,5 @@ func (p *MarkdownParser) ParseMarkdown(md string) string {
 	}
 
 	p.flushParagraph()
-	result := p.output.String()
-	*p = *NewMarkdownParser()
-
-	return result
+	return p.output.String()
 }
