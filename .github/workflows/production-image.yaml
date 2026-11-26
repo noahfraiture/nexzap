@@ -27,5 +27,5 @@ jobs:
           context: .
           platforms: linux/arm64
           push: true
-          tags: ghcr.io/${{ github.repository_owner }}/nexzap:prod-${{ github.run_number }}-${{ github.sha }}
+          tags: ghcr.io/${{ github.repository_owner }}/nexzap-website:prod-${{ github.run_number }}-${{ github.sha }}
           labels: org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
