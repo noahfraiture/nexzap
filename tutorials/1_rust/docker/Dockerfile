@@ -1,6 +1,5 @@
-FROM rust:1.86.0-bookworm
-
-WORKDIR /usr/src/warmup
+FROM rust:1.86.0-slim-bookworm
+WORKDIR /workspace
 COPY warmup/. .
-
-CMD ["cargo", "test"]
+RUN cargo test --offline
+CMD ["cargo", "test", "--offline"]
