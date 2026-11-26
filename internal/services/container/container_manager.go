@@ -10,6 +10,7 @@ import (
 
 	"github.com/docker/docker/api/types/container"
 	"github.com/docker/docker/client"
+	"github.com/docker/docker/pkg/stdcopy"
 )
 
 type RunResponse = container.WaitResponse
@@ -72,7 +73,7 @@ func Run(ctx context.Context, cli *client.Client, image string, command []string
 	defer logs.Close()
 
 	var logBytes bytes.Buffer
-	_, err = io.Copy(&logBytes, io.LimitReader(logs, 256<<10))
+	_, err = stdcopy.StdCopy(&logBytes, &logBytes, io.LimitReader(logs, 256<<10))
 	if err != nil {
 		return "", RunResponse{}, err
 	}
